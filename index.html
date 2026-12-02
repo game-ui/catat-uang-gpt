@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6750A4">
+<title>Mind Money</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root {
+  --primary:#6750a4;
+  --surface:#f7f2fa;
+  --card:#fff;
+  --text:#1d1b20;
+  --muted:#77717e;
+  --green:#16845b;
+  --red:#ba1a1a;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--surface);color:var(--text);
+  font-family:Roboto,"Arial",sans-serif;
+}
+header{
+  padding:24px 20px 18px;background:var(--primary);
+  color:white;border-radius:0 0 26px 26px;
+}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;opacity:.85}
+main{padding:16px;max-width:650px;margin:auto}
+.card{
+  background:var(--card);border-radius:22px;
+  padding:18px;margin-bottom:14px;
+  box-shadow:0 2px 8px #0000000a;
+}
+.balance-label{font-size:13px;opacity:.8}
+.balance{font-size:30px;font-weight:700;margin:8px 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:var(--card);padding:16px;border-radius:18px}
+.stat small{color:var(--muted)}
+.stat strong{display:block;margin-top:8px;font-size:17px}
+button,select,input{
+  font:inherit;border:0;border-radius:14px;padding:12px;
+}
+button{
+  background:var(--primary);color:white;font-weight:600;
+  cursor:pointer;
+}
+button.secondary{background:#eee8f7;color:var(--primary)}
+button.danger{background:#f9dedc;color:var(--red)}
+input,select{
+  width:100%;background:#f1edf5;color:var(--text);
+  margin:6px 0 12px;outline-color:var(--primary);
+}
+label{font-size:13px;color:var(--muted)}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.actions button{padding:13px 5px;font-size:13px}
+h2{font-size:17px;margin:0 0 14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wallet,.transaction{
+  padding:12px 0;border-bottom:1px solid #eee;
+}
+.wallet:last-child,.transaction:last-child{border:0}
+.muted{color:var(--muted);font-size:12px}
+.amount{font-weight:700}
+.income{color:var(--green)}
+.expense{color:var(--red)}
+.hidden{display:none!important}
+#formArea{margin-top:12px}
+#formArea button{width:100%}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+nav{
+  position:sticky;bottom:0;background:#fff;
+  padding:10px;display:flex;justify-content:space-around;
+  border-top:1px solid #eee;
+}
+nav button{background:transparent;color:var(--primary);padding:8px}
+hr{border:0;border-top:1px solid #eee;margin:15px 0}
+@media(prefers-reduced-motion:no-preference){
+  .card,.stat{animation:appear .2s ease-out}
+  button{transition:transform .15s}
+  button:active{transform:scale(.97)}
+}
+@keyframes appear{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mind Money</h1>
+  <p>Atur uangmu, pahami hidupmu.</p>
+</header>
+
+<main>
+  <section class="card">
+    <div class="balance-label">Total seluruh dompet</div>
+    <div class="balance" id="totalBalance">Rp0</div>
+    <div class="muted" id="walletCount">0 dompet</div>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <small>Total pemasukan</small>
+      <strong class="income" id="totalIncome">Rp0</strong>
+    </div>
+    <div class="stat">
+      <small>Total pengeluaran</small>
+      <strong class="expense" id="totalExpense">Rp0</strong>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:14px">
+    <h2>Transaksi</h2>
+    <div class="actions">
+      <button onclick="showForm('income')">＋ Masuk</button>
+      <button onclick="showForm('expense')">− Keluar</button>
+      <button class="secondary" onclick="showForm('transfer')">⇄ Transfer</button>
+    </div>
+    <div id="formArea" class="hidden">
+      <hr>
+      <h2 id="formTitle">Transaksi baru</h2>
+      <label>Nominal</label>
+      <input id="amount" type="number" min="1" placeholder="Contoh: 50000">
+      <label>Catatan</label>
+      <input id="note" placeholder="Contoh: Makan siang">
+      <div id="fromArea">
+        <label>Dompet</label>
+        <select id="walletSelect"></select>
+      </div>
+      <div id="toArea" class="hidden">
+        <label>Dompet tujuan</label>
+        <select id="toWalletSelect"></select>
+      </div>
+      <label>Tanggal</label>
+      <input id="date" type="date">
+      <button onclick="saveTransaction()">Simpan transaksi</button>
+      <button class="secondary" onclick="hideForm()" style="margin-top:7px">Batal</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <h2>Dompet saya</h2>
+      <button class="secondary" onclick="addWallet()">＋ Tambah</button>
+    </div>
+    <div id="walletList"></div>
+  </section>
+
+  <section class="card">
+    <h2>Riwayat transaksi</h2>
+    <label>Filter dompet</label>
+    <select id="filterWallet" onchange="render()">
+      <option value="all">Semua dompet</option>
+    </select>
+    <div class="filters">
+      <div>
+        <label>Dari tanggal</label>
+        <input id="dateFrom" type="date" onchange="render()">
+      </div>
+      <div>
+        <label>Sampai tanggal</label>
+        <input id="dateTo" type="date" onchange="render()">
+      </div>
+    </div>
+    <div id="history"></div>
+  </section>
+
+  <section class="card">
+    <h2>Pengaturan</h2>
+    <label>Mata uang</label>
+    <select id="currency" onchange="saveCurrency()">
+      <option value="IDR">Rupiah (IDR)</option>
+      <option value="USD">US Dollar (USD)</option>
+      <option value="EUR">Euro (EUR)</option>
+      <option value="SGD">Singapore Dollar (SGD)</option>
+      <option value="MYR">Ringgit (MYR)</option>
+      <option value="JPY">Yen (JPY)</option>
+    </select>
+    <hr>
+    <button class="secondary" onclick="backup()">Cadangkan data</button>
+    <button class="secondary" onclick="document.getElementById('restoreFile').click()">Pulihkan data</button>
+    <input id="restoreFile" type="file" accept=".json" class="hidden" onchange="restore(event)">
+    <button class="secondary" onclick="printReport()" style="margin-top:8px">Cetak / Simpan PDF</button>
+    <p class="muted">Data tersimpan di browser perangkat ini. Cadangkan secara berkala.</p>
+  </section>
+</main>
+
+<nav>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})">Beranda</button>
+  <button onclick="document.getElementById('walletList').scrollIntoView({behavior:'smooth'})">Dompet</button>
+  <button onclick="document.getElementById('history').scrollIntoView({behavior:'smooth'})">Riwayat</button>
+  <button onclick="document.getElementById('currency').scrollIntoView({behavior:'smooth'})">Pengaturan</button>
+</nav>
+
+<script>
+const KEY = "mind-money-data-v1";
+let data = JSON.parse(localStorage.getItem(KEY) || "null") || {
+  wallets:[{id:"cash",name:"Tunai",balance:0}],
+  transactions:[],
+  currency:"IDR"
+};
+let formType = "income";
+
+function persist(){
+  localStorage.setItem(KEY,JSON.stringify(data));
+  render();
+}
+function money(value){
+  return new Intl.NumberFormat("id-ID",{
+    style:"currency",currency:data.currency,
+    maximumFractionDigits:0
+  }).format(value || 0);
+}
+function wallet(id){
+  return data.wallets.find(w=>w.id===id);
+}
+function addWallet(){
+  const name=prompt("Nama dompet baru:");
+  if(!name || !name.trim())return;
+  data.wallets.push({
+    id:crypto.randomUUID(),
+    name:name.trim(),balance:0
+  });
+  persist();
+}
+function deleteWallet(id){
+  if(data.wallets.length<=1){
+    alert("Minimal harus ada satu dompet.");
+    return;
+  }
+  if(data.transactions.some(t=>t.walletId===id || t.toWalletId===id)){
+    alert("Dompet ini memiliki riwayat transaksi. Tidak bisa dihapus.");
+    return;
+  }
+  if(confirm("Hapus dompet ini?")){
+    data.wallets=data.wallets.filter(w=>w.id!==id);
+    persist();
+  }
+}
+function showForm(type){
+  if(!data.wallets.length)return;
+  formType=type;
+  document.getElementById("formArea").classList.remove("hidden");
+  document.getElementById("formTitle").textContent=
+    type==="income"?"Pemasukan":type==="expense"?"Pengeluaran":"Transfer antar dompet";
+  document.getElementById("fromArea").classList.remove("hidden");
+  document.getElementById("toArea").classList.toggle("hidden",type!=="transfer");
+  document.getElementById("amount").value="";
+  document.getElementById("note").value="";
+  document.getElementById("date").value=
+    new Date().toLocaleDateString("en-CA");
+  fillWalletOptions();
+}
+function hideForm(){
+  document.getElementById("formArea").classList.add("hidden");
+}
+function fillWalletOptions(){
+  const options=data.wallets.map(w=>
+    `<option value="${w.id}">${escapeHTML(w.name)}</option>`).join("");
+  document.getElementById("walletSelect").innerHTML=options;
+  document.getElementById("toWalletSelect").innerHTML=options;
+}
+function saveTransaction(){
+  const amount=Number(document.getElementById("amount").value);
+  const walletId=document.getElementById("walletSelect").value;
+  const toWalletId=document.getElementById("toWalletSelect").value;
+  const note=document.getElementById("note").value.trim();
+  const date=document.getElementById("date").value;
+  if(!Number.isFinite(amount)||amount<=0||!date){
+    alert("Masukkan nominal dan tanggal yang benar.");
+    return;
+  }
+  const source=wallet(walletId);
+  if(!source)return;
+  if(formType==="transfer"){
+    if(walletId===toWalletId){
+      alert("Dompet asal dan tujuan harus berbeda.");
+      return;
+    }
+    if(source.balance<amount){
+      alert("Saldo dompet asal tidak mencukupi.");
+      return;
+    }
+    source.balance-=amount;
+    wallet(toWalletId).balance+=amount;
+  }else if(formType==="income"){
+    source.balance+=amount;
+  }else{
+    if(source.balance<amount){
+      alert("Saldo dompet tidak mencukupi.");
+      return;
+    }
+    source.balance-=amount;
+  }
+  data.transactions.push({
+    id:crypto.randomUUID(),type:formType,amount,
+    walletId,toWalletId:formType==="transfer"?toWalletId:null,
+    note,date,createdAt:Date.now()
+  });
+  hideForm();
+  persist();
+}
+function render(){
+  const total=data.wallets.reduce((s,w)=>s+w.balance,0);
+  document.getElementById("totalBalance").textContent=money(total);
+  document.getElementById("walletCount").textContent=data.wallets.length+" dompet";
+
+  const income=data.transactions.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+  const expense=data.transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+  document.getElementById("totalIncome").textContent=money(income);
+  document.getElementById("totalExpense").textContent=money(expense);
+
+  document.getElementById("walletList").innerHTML=data.wallets.map(w=>`
+    <div class="wallet row">
+      <div><strong>${escapeHTML(w.name)}</strong><div class="muted">Saldo dompet</div></div>
+      <div style="text-align:right">
+        <strong>${money(w.balance)}</strong><br>
+        <button class="danger" style="padding:6px 9px;margin-top:5px"
+          onclick="deleteWallet('${w.id}')">Hapus</button>
+      </div>
+    </div>`).join("");
+
+  const filter=document.getElementById("filterWallet");
+  const selected=filter.value||"all";
+  filter.innerHTML='<option value="all">Semua dompet</option>'+
+    data.wallets.map(w=>`<option value="${w.id}">${escapeHTML(w.name)}</option>`).join("");
+  filter.value=data.wallets.some(w=>w.id===selected)?selected:"all";
+
+  const from=document.getElementById("dateFrom").value;
+  const to=document.getElementById("dateTo").value;
+  const list=data.transactions.filter(t=>{
+    const walletMatch=filter.value==="all" ||
+      t.walletId===filter.value || t.toWalletId===filter.value;
+    return walletMatch && (!from||t.date>=from) && (!to||t.date<=to);
+  }).sort((a,b)=>(b.date+a.createdAt).localeCompare(a.date+b.createdAt));
+
+  document.getElementById("history").innerHTML=list.length?list.map(t=>{
+    const fromWallet=wallet(t.walletId)?.name||"Dompet";
+    const toWallet=wallet(t.toWalletId)?.name||"";
+    const title=t.type==="income"?"Pemasukan":t.type==="expense"?"Pengeluaran":"Transfer";
+    const sign=t.type==="income"?"+":t.type==="expense"?"−":"";
+    const cls=t.type==="income"?"income":t.type==="expense"?"expense":"";
+    return `<div class="transaction row">
+      <div>
+        <strong>${title}${t.note?" · "+escapeHTML(t.note):""}</strong>
+        <div class="muted">${t.date} · ${escapeHTML(fromWallet)}${toWallet?" → "+escapeHTML(toWallet):""}</div>
+      </div>
+      <div class="amount ${cls}">${sign}${money(t.amount)}</div>
+    </div>`;
+  }).join(""):'<p class="muted">Belum ada transaksi.</p>';
+}
+function saveCurrency(){
+  data.currency=document.getElementById("currency").value;
+  persist();
+}
+function backup(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="mind-money-backup.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function restore(event){
+  const file=event.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const incoming=JSON.parse(reader.result);
+      if(!Array.isArray(incoming.wallets)||!Array.isArray(incoming.transactions))
+        throw Error("Format tidak sesuai");
+      if(confirm("Pulihkan data? Data saat ini akan diganti.")){
+        data=incoming;
+        persist();
+        document.getElementById("currency").value=data.currency||"IDR";
+      }
+    }catch(e){alert("File backup tidak valid.");}
+  };
+  reader.readAsText(file);
+}
+function printReport(){
+  window.print();
+}
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+document.getElementById("currency").value=data.currency||"IDR";
+render();
+</script>
+</body>
+</html>

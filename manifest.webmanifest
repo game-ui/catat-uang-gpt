@@ -1,0 +1,12 @@
+
+{
+  "name": "Mind Money",
+  "short_name": "Mind Money",
+  "description": "Aplikasi pencatatan keuangan pribadi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f2fa",
+  "theme_color": "#6750a4",
+  "icons": []
+}
